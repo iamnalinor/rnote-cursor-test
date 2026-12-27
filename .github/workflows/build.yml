@@ -63,3 +63,16 @@ jobs:
           name: unsigned-debug-only
           path: unsigned-intermediate.zip
           retention-days: 1
+  smoke:
+    needs: build
+    runs-on: macos-15
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: Rnote-Cursor-Test-arm64
+      - name: Verify the downloaded app and check startup on a clean Mac
+        run: python3 smoke.py
