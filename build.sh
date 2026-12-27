@@ -6,7 +6,7 @@ export RNOTE_VERSION=v0.14.2
 export RNOTE_COMMIT=8cac558fa73ee63d958cec05124ea2fdbd7d608d
 pack=168c0ed47fe1938b8218a907a329f3e9091a9938
 work=$(mktemp -d /tmp/rn.XXXXXXXX)
-export DIR_WORK="$work/work" DIR_ARTIFACT="$work/output"
+export DIR_ARTIFACT="$work/output"
 mkdir -p "$DIR_ARTIFACT"
 cd "$work"
 git clone -q --no-checkout https://gitlab.com/dehesselle/rnote_macos.git packaging
@@ -41,11 +41,25 @@ PY
   exit
 fi
 [[ $(uname -s) == Darwin && $(uname -m) == arm64 ]] || exit 1
+export DIR_WORK=/Users/Shared/work
+if [[ -e "$DIR_WORK/jhb-1.7" ]]; then echo "Refusing to overwrite an existing JHB toolchain"; exit 1; fi
+export CI_PROJECT_NAME=rnote-cursor-test CI_PROJECT_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" CI_COMMIT_BRANCH="$GITHUB_REF_NAME" CI_COMMIT_SHA="$GITHUB_SHA"
+export CI_JOB_URL="$CI_PROJECT_URL/actions/runs/$GITHUB_RUN_ID" CI_PIPELINE_URL="$CI_PROJECT_URL/actions/runs/$GITHUB_RUN_ID"
 export RNOTE_BUILD=${GITHUB_RUN_NUMBER:-1}
+df -h .
+
 ./110-bootstrap_jhb.sh
+df -h .
+
 ./120-build_gtk4.sh
+df -h .
+
 ./130-build_rnotedeps.sh
+df -h .
+
 ./210-rnote_build.sh
+df -h .
+
 ./220-rnote_package.sh
 cd "$DIR_ARTIFACT"
 app=Rnote.app
