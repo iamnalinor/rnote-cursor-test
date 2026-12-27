@@ -1,0 +1,50 @@
+diff --git a/crates/rnote-ui/src/canvas/mod.rs b/crates/rnote-ui/src/canvas/mod.rs
+index cdd8b21..35a12de 100644
+--- a/crates/rnote-ui/src/canvas/mod.rs
++++ b/crates/rnote-ui/src/canvas/mod.rs
+@@ -217,6 +217,7 @@ mod imp {
+             obj.set_can_focus(true);
+             obj.set_focusable(true);
+ 
++            #[cfg(not(target_os = "macos"))]
+             obj.set_cursor(Some(&*self.regular_cursor.borrow()));
+ 
+             obj.add_controller(self.pointer_controller.clone());
+@@ -394,11 +395,14 @@ mod imp {
+ 
+                     if self.drawing_cursor_enabled.get() {
+                         if show_drawing_cursor {
++                            #[cfg(not(target_os = "macos"))]
+                             obj.set_cursor(Some(&*self.drawing_cursor.borrow()));
+                         } else {
++                            #[cfg(not(target_os = "macos"))]
+                             obj.set_cursor(Some(&*self.invisible_cursor.borrow()));
+                         }
+                     } else {
++                        #[cfg(not(target_os = "macos"))]
+                         obj.set_cursor(Some(&*self.regular_cursor.borrow()));
+                     }
+                 }
+@@ -422,6 +426,7 @@ mod imp {
+ 
+                     self.regular_cursor.replace(cursor);
+ 
++                    #[cfg(not(target_os = "macos"))]
+                     obj.set_cursor(Some(&*self.regular_cursor.borrow()));
+                 }
+                 "drawing-cursor" => {
+@@ -984,11 +989,14 @@ impl RnCanvas {
+ 
+         if drawing_cursor {
+             if self.imp().show_drawing_cursor.get() {
++                #[cfg(not(target_os = "macos"))]
+                 self.set_cursor(Some(&*self.imp().drawing_cursor.borrow()));
+             } else {
++                #[cfg(not(target_os = "macos"))]
+                 self.set_cursor(Some(&*self.imp().invisible_cursor.borrow()));
+             }
+         } else {
++            #[cfg(not(target_os = "macos"))]
+             self.set_cursor(Some(&*self.imp().regular_cursor.borrow()));
+         }
+     }

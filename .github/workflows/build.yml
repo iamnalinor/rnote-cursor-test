@@ -1,0 +1,19 @@
+name: Rnote cursor test
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: bash build.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Rnote-Cursor-Test-arm64
+          path: Rnote-Cursor-Test-arm64.zip
+          if-no-files-found: error
+          retention-days: 7
