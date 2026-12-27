@@ -64,7 +64,8 @@ df -h .
 cd "$DIR_ARTIFACT"
 app=Rnote.app
 exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")
-lipo -verify_arch arm64 "$app/Contents/MacOS/$exe"
+ditto -c -k --keepParent "$app" "$root/unsigned-intermediate.zip"
+lipo "$app/Contents/MacOS/$exe" -verify_arch arm64
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 mv "$app" Rnote-Cursor-Test.app

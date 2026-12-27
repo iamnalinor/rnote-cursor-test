@@ -10,10 +10,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: bash build.sh
+      - name: Build patched Rnote, sign locally and verify arm64
+        run: bash build.sh
       - uses: actions/upload-artifact@v6
         with:
           name: Rnote-Cursor-Test-arm64
           path: Rnote-Cursor-Test-arm64.zip
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: unsigned-debug-only
+          path: unsigned-intermediate.zip
+          retention-days: 1
