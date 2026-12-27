@@ -2,16 +2,24 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 export CURSOR_PATCH="$root/cursor.patch"
-export RNOTE_VERSION=v0.14.2
-export RNOTE_COMMIT=8cac558fa73ee63d958cec05124ea2fdbd7d608d
-pack=168c0ed47fe1938b8218a907a329f3e9091a9938
-work=$(mktemp -d /tmp/rn.XXXXXXXX)
+source "$root/versions.env"
+export RNOTE_VERSION RNOTE_COMMIT
+stage=${1:---all}
+case "$stage" in
+  --check|--all) work=$(mktemp -d /tmp/rn.XXXXXXXX) ;;
+  --deps|--compile|--package) work="${RUNNER_TEMP:?}/rnote-ci" ;;
+  *) exit 2 ;;
+esac
 export DIR_ARTIFACT="$work/output"
 mkdir -p "$DIR_ARTIFACT"
 cd "$work"
-git clone -q --no-checkout https://gitlab.com/dehesselle/rnote_macos.git packaging
+if [[ "$stage" != --package ]]; then
+if [[ ! -d packaging/.git ]]; then
+  git clone -q --no-checkout https://gitlab.com/dehesselle/rnote_macos.git packaging
+fi
 cd packaging
 git checkout -q --detach "$pack"
+git restore 210-rnote_build.sh
 git submodule update --init --recursive
 python3 - <<'PY'
 from pathlib import Path
@@ -26,6 +34,9 @@ git -C "$RNOTE_SRC_DIR" apply "$CURSOR_PATCH" || exit 1
 """))
 PY
 bash -n 210-rnote_build.sh
+else
+  cd packaging
+fi
 if [[ ${1:-} == --check ]]; then
   git clone -q --depth 1 -b "$RNOTE_VERSION" https://github.com/flxzt/rnote.git source
   export RNOTE_SRC_DIR="$PWD/source"
@@ -42,24 +53,24 @@ PY
 fi
 [[ $(uname -s) == Darwin && $(uname -m) == arm64 ]] || exit 1
 export DIR_WORK=/Users/Shared/work
-if [[ -e "$DIR_WORK/jhb-1.7" ]]; then echo "Refusing to overwrite an existing JHB toolchain"; exit 1; fi
+
+if [[ -n ${GITHUB_ACTIONS:-} ]]; then
 export CI_PROJECT_NAME=rnote-cursor-test CI_PROJECT_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" CI_COMMIT_BRANCH="$GITHUB_REF_NAME" CI_COMMIT_SHA="$GITHUB_SHA"
 export CI_JOB_URL="$CI_PROJECT_URL/actions/runs/$GITHUB_RUN_ID" CI_PIPELINE_URL="$CI_PROJECT_URL/actions/runs/$GITHUB_RUN_ID"
+fi
 export RNOTE_BUILD=${GITHUB_RUN_NUMBER:-1}
-df -h .
-
-./110-bootstrap_jhb.sh
-df -h .
-
-./120-build_gtk4.sh
-df -h .
-
-./130-build_rnotedeps.sh
-df -h .
-
-./210-rnote_build.sh
-df -h .
-
+if [[ "$stage" == --deps || "$stage" == --all ]]; then
+  if [[ -e "$DIR_WORK/jhb-1.7" ]]; then echo "Refusing to overwrite an existing JHB toolchain"; exit 1; fi
+  ./110-bootstrap_jhb.sh
+  ./120-build_gtk4.sh
+  ./130-build_rnotedeps.sh
+  [[ "$stage" == --all ]] || exit 0
+fi
+if [[ "$stage" == --compile || "$stage" == --all ]]; then
+  test -x "$DIR_WORK/jhb-1.7/bin/cargo"
+  ./210-rnote_build.sh
+  [[ "$stage" == --all ]] || exit 0
+fi
 ./220-rnote_package.sh
 cd "$DIR_ARTIFACT"
 app=Rnote.app

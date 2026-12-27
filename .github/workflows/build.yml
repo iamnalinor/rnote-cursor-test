@@ -10,8 +10,47 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Build patched Rnote, sign locally and verify arm64
-        run: bash build.sh
+      - name: Identify SDK and dependency versions
+        id: versions
+        run: |
+          echo "sdk=$(xcodebuild -version | shasum | cut -c1-12)-$(xcrun --show-sdk-version)" >> "$GITHUB_OUTPUT"
+      - name: Restore JHB, GTK and native dependencies
+        id: native
+        uses: actions/cache/restore@v5
+        with:
+          path: /Users/Shared/work/jhb-1.7
+          key: native-v1-macos15-${{ runner.arch }}-${{ steps.versions.outputs.sdk }}-${{ hashFiles('versions.env') }}
+      - name: Build native dependencies
+        if: steps.native.outputs.cache-hit != 'true'
+        run: bash build.sh --deps
+      - name: Save dependencies before compiling Rnote
+        if: steps.native.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: /Users/Shared/work/jhb-1.7
+          key: ${{ steps.native.outputs.cache-primary-key }}
+      - name: Restore Cargo downloads and compiled crates
+        id: rust
+        uses: actions/cache/restore@v5
+        with:
+          path: |
+            /Users/Shared/work/jhb-1.7/var/build/rnote/cargo-home/registry
+            /Users/Shared/work/jhb-1.7/var/build/rnote/cargo-home/git
+            /Users/Shared/work/jhb-1.7/var/build/rnote/target
+          key: rust-v1-${{ steps.native.outputs.cache-primary-key }}
+      - name: Compile Rnote with the cursor patch
+        run: bash build.sh --compile
+      - name: Save Cargo cache before packaging
+        if: steps.rust.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            /Users/Shared/work/jhb-1.7/var/build/rnote/cargo-home/registry
+            /Users/Shared/work/jhb-1.7/var/build/rnote/cargo-home/git
+            /Users/Shared/work/jhb-1.7/var/build/rnote/target
+          key: ${{ steps.rust.outputs.cache-primary-key }}
+      - name: Package, sign and verify arm64
+        run: bash build.sh --package
       - uses: actions/upload-artifact@v6
         with:
           name: Rnote-Cursor-Test-arm64
